@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planificator de rețea</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 10 10%27%3E%3Crect width=%2710%27 height=%2710%27 rx=%272%27 fill=%27%231f4e79%27/%3E%3Cpath d=%27M5 2l3 6H2z%27 fill=%27white%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eceff3;--pn:#fff;--ink:#1b2430;--mu:#5d6b7a;--ln:#cfd6de;--ac:#1f4e79;--ac2:#1f4e79;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151b;--pn:#18202a;--ink:#e6ebf1;--mu:#98a6b5;--ln:#2b3644;--ac:#5b9bd5;--ac2:#5b9bd5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151b;--pn:#18202a;--ink:#e6ebf1;--mu:#98a6b5;--ln:#2b3644;--ac:#5b9bd5;--ac2:#5b9bd5;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+header{padding:14px 18px;background:var(--pn);border-bottom:1px solid var(--ln)}h1{font-size:18px;margin:0;font-weight:600}header p{margin:2px 0 0;color:var(--mu)}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;padding:12px 18px 18px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:14px;margin-bottom:12px}
+.pn h2{font-size:13px;margin:0 0 8px;color:var(--mu);font-weight:600}
+label{display:block;margin:8px 0 2px;color:var(--mu);font-size:12.5px}label b{float:right;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:4px;padding:7px 10px;width:100%;cursor:pointer}
+button:hover{border-color:var(--ac)}button.on{background:var(--ac);border-color:var(--ac);color:#fff}button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ink)}.chk input{width:auto;accent-color:var(--ac)}
+.tools button{padding:9px 12px;border-radius:4px;flex:1 1 auto;min-width:max-content}
+canvas{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--ln);touch-action:none;background:#cde}
+#hint{margin:8px 2px;color:var(--mu);min-height:20px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chip{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:5px 12px}.chip.bad{border-color:#d4493f;color:#d4493f}
+#selp{display:none}#selp.show{display:block}
+</style></head><body>
+<header><h1>Planificator de rețea radio</h1><p>Simulare a acoperirii pentru rețele 4G și 5G: antene, hexagoane, clustere și obstacole.</p></header>
+<main>
+<aside>
+ <div class="pn"><h2>Rețea</h2>
+  <div class="row"><select id="tech"><option>4G</option><option>5G</option></select><select id="band"></select></div>
+  <label>Putere de emisie <b id="v_tx"></b></label><input type="range" id="tx" min="30" max="50">
+  <label>Înălțimea turnului <b id="v_h"></b></label><input type="range" id="h" min="10" max="60">
+  <label>Atenuare ziduri <b id="v_wall"></b></label><input type="range" id="wall" min="0" max="30">
+  <div class="row" id="terr" style="margin-top:10px"></div></div>
+ <div class="pn"><h2>Tip antenă nouă</h2><select id="atype"></select></div>
+ <div class="pn"><h2>Imagine de fundal</h2><input type="file" id="file" accept="image/*" style="width:100%"><label>Scara imaginii <b id="v_is"></b></label><input type="range" id="is" min="20" max="400" step="5"><button id="rmimg" style="margin-top:6px">Elimină imaginea</button></div>
+ <div class="pn"><h2>Hexagoane și clustere</h2>
+  <label>Dimensiunea celulei <b id="v_cell"></b></label><input type="range" id="cell" min="40" max="130" step="5">
+  <label>Zona afișată <b id="v_area"></b></label><input type="range" id="area" min="0.5" max="20" step="0.5">
+  <label>Cluster (reutilizare frecvențe)</label><select id="N"><option value="1">N = 1 (fără)</option><option value="3">N = 3</option><option value="4">N = 4</option><option value="7">N = 7</option></select>
+  <label class="chk"><input type="checkbox" id="hex"> Arată hexagoanele</label>
+  <label>Strat de vizualizare</label><div class="row" id="views"><button data-v="cov">Acoperire</button><button data-v="clu">Clustere</button><button data-v="both">Ambele</button></div>
+  <label class="chk"><input type="checkbox" id="snap"> Antene în centrul hexagonului</label></div>
+</aside>
+<section>
+ <div class="row tools" id="tools"></div>
+ <div id="hint"></div>
+ <canvas id="c" width="960" height="600"></canvas>
+ <div class="chips" id="stats"></div>
+ <div class="chips" id="leg"></div>
+ <div class="pn" id="selp" style="margin-top:12px"><h2>Antena selectată</h2><label>Tip</label><select id="stype"></select>
+  <label>Azimut <b id="v_az"></b></label><input type="range" id="az" min="0" max="359">
+  <label>Înclinare (downtilt) <b id="v_tilt"></b></label><input type="range" id="tilt" min="0" max="15">
+  <div class="row" style="margin-top:8px"><button id="del">Șterge antena</button></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const W=960,H=600,cv=$("c"),ctx=cv.getContext("2d"),K=Math.sqrt(3),ox=W/2,oy=H/2,TR=80;
+const S={terrain:"urban",tech:"5G",band:3500,tx:43,h:30,wall:10,area:6,cell:100,N:3,hex:true,heat:true,snap:true,sites:[],trees:[],hills:[],cur:[],tool:"select",sel:null,mx:0,my:0,gx:0,gy:0,img:null,is:100,ix:0,iy:0,type:"sec3",view:"cov"};
+const NN={urban:3.8,suburban:3.2,rural:2.7},OFF={urban:20,suburban:10,rural:0},TN={urban:"Urban",suburban:"Suburban",rural:"Rural"};
+const BANDS={"4G":[700,1800,2600],"5G":[700,3500,26000]};
+const GH=[210,30,135,300,55,175,350];
+const TYPES={omni:{l:"Omnidirecțională 3G (360°)",n:1,r:1},sec3:{l:"Sectorială 4G/5G (3 × 120°)",n:3,r:1},sec6:{l:"Sectorială 6 × 60°",n:6,r:1},sec2:{l:"Sectorială 2 × 180°",n:2,r:1},small:{l:"Small cell omnidirecțională (rază 40%)",n:1,r:.4}};
+const TOOLS=[["select","Mută"],["pan","Grila"],["bgpan","Fundal"],["antenna","Antenă"],["tree","Copac"],["hill","Deal"],["erase","Șterge"]];
+const HINTS={bgpan:"Trage de hartă ca să muți imaginea de fundal. Scara se reglează din panoul Imagine de fundal.",pan:"Trage de hartă ca să muți grila. Antenele se mută odată cu hexagoanele.",select:"Trage o antenă ca s-o muți sau apasă pe ea ca s-o reglezi.",antenna:"Apasă pe hartă ca să pui o antenă.",tree:"Apasă pe hartă ca să pui un copac. Copacii slăbesc semnalul.",hill:"Apasă ca să pui vârfurile dealului. Închide forma apăsând pe primul punct sau Enter.",erase:"Apasă pe o antenă, un copac sau un deal ca să-l ștergi."};
+const sens=()=>S.tech==="4G"?-100:(S.band>6000?-88:-95);
+function calc(){const n=NN[S.terrain],pl1=32.45+20*Math.log10(S.band)-13.82*Math.log10(S.h/30)+OFF[S.terrain],mapl=S.tx+17-2-sens()-S.wall-8;
+ return{pl1,mapl,n,R:Math.min(15000,Math.max(30,Math.pow(10,(mapl-pl1)/(10*n))*1000))}}
+const ppm=()=>W/(S.area*1000);
+const geo=()=>{const C=calc();return{C,Rp:C.R*S.cell/100*ppm()}};
+const ctr=(q,r,R)=>[ox+S.gx+1.5*R*q,oy+S.gy+K*R*(r+q/2)];
+const grp=(q,r)=>S.N===3?(((q-r)%3)+3)%3:S.N===4?(((q%2)+2)%2)+2*(((r%2)+2)%2):S.N===7?(((q+3*r)%7)+7)%7:0;
+function cells(R){const a=[];if(R<5)return a;const m=Math.ceil((W+Math.abs(S.gx))/(1.5*R))+3,n=Math.ceil((H+Math.abs(S.gy))/(K*R))+m+Math.ceil(Math.abs(S.gx)/(1.5*R));
+ for(let q=-m;q<=m;q++)for(let r=-n;r<=n;r++){const[x,y]=ctr(q,r,R);if(x>-R&&x<W+R&&y>-R&&y<H+R)a.push([q,r,x,y])}return a}
+function snapPt(x,y,R){if(R<5)return[x,y];let q=2/3*(x-ox-S.gx)/R,r=(-(x-ox-S.gx)/3+K/3*(y-oy-S.gy))/R,s=-q-r,a=Math.round(q),b=Math.round(r),c=Math.round(s);
+ const dq=Math.abs(a-q),dr=Math.abs(b-r),ds=Math.abs(c-s);if(dq>dr&&dq>ds)a=-b-c;else if(dr>ds)b=-a-c;return ctr(a,b,R)}
+function qrOf(x,y,R){const q=2/3*(x-ox-S.gx)/R,r=(-(x-ox-S.gx)/3+K/3*(y-oy-S.gy))/R,t=-q-r;let a=Math.round(q),b=Math.round(r),c=Math.round(t);const dq=Math.abs(a-q),dr=Math.abs(b-r),ds=Math.abs(c-t);if(dq>dr&&dq>ds)a=-b-c;else if(dr>ds)b=-a-c;return[a,b]}
+function hexPath(x,y,R){ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx[i?"lineTo":"moveTo"](x+R*Math.cos(a),y+R*Math.sin(a))}ctx.closePath()}
+const inPoly=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i].y>y)!==(p[j].y>y)&&x<(p[j].x-p[i].x)*(y-p[i].y)/(p[j].y-p[i].y)+p[i].x)c=!c;return c};
+/* obstacole: copaci și dealuri */
+function obst(x0,y0,x1,y1,pm){if(!S.trees.length&&!S.hills.length)return 0;const d=Math.hypot(x1-x0,y1-y0);if(d<1)return 0;
+ const n=Math.min(24,Math.max(6,Math.ceil(d/6))),sm=d/pm/n,rr=(TR*pm)**2;let t=0,h=0,hit=false;
+ for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;
+  for(const k of S.trees)if((k.x-x)**2+(k.y-y)**2<rr){t+=sm*.15;break}
+  for(const p of S.hills)if(inPoly(x,y,p)){h+=sm*.08;hit=true;break}}
+ return Math.min(t,25)+(hit?8:0)+Math.min(h,30)}
+/* teren simulat */
+const maps={};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function terrain(t){if(maps[t])return maps[t];const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),R=rng(t.length*97);
+ if(t==="urban"){g.fillStyle="#d3d9e0";g.fillRect(0,0,W,H);for(let x=0;x<W;x+=64)for(let y=0;y<H;y+=54){g.fillStyle="#b9c1cc";g.fillRect(x+8,y+8,50,40);
+  for(let k=0;k<2;k++){const bx=x+10+k*24,e=4+R()*14;g.fillStyle="#8793a3";g.fillRect(bx,y+12,20,30);g.fillStyle="#e4e8ee";g.fillRect(bx+e*.5,y+12-e*.7,20,30)}}}
+ else if(t==="suburban"){g.fillStyle="#d6e8c8";g.fillRect(0,0,W,H);g.strokeStyle="#f7f7f1";g.lineWidth=7;
+  for(let x=40;x<W;x+=120){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=40;y<H;y+=100){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  for(let x=0;x<W;x+=30)for(let y=0;y<H;y+=26)if(R()<.5){g.fillStyle="#ecdcc4";g.fillRect(x+8,y+7,16,12);g.fillStyle="#b5604a";g.fillRect(x+8,y+4,16,5)}}
+ else{g.fillStyle="#cfe0a6";g.fillRect(0,0,W,H);for(let i=0;i<46;i++){g.fillStyle=["#bcd48c","#dde2a6","#aecb82","#d0d898"][i%4];g.fillRect(R()*W,R()*H,60+R()*140,40+R()*90)}
+  g.strokeStyle="#7db3dc";g.lineWidth=9;g.beginPath();g.moveTo(0,420);g.bezierCurveTo(250,300,500,520,W,330);g.stroke()}
+ return maps[t]=c}
+/* acoperire */
+const CS=10,hc=document.createElement("canvas");hc.width=W/CS;hc.height=H/CS;const hg=hc.getContext("2d");let deadPct=0;
+const T=s=>TYPES[s.type]||TYPES.sec3;const secs=s=>{const n=T(s).n;return Array.from({length:n},(_,k)=>(s.az+k*360/n)%360)};
+function heat(C){const img=hg.createImageData(hc.width,hc.height),pm=ppm(),sv=sens();let dead=0;const n=img.width*img.height;
+ for(let j=0;j<img.height;j++)for(let i=0;i<img.width;i++){const px=i*CS+CS/2,py=j*CS+CS/2;let best=-999;
+  for(const s of S.sites){const dx=(px-s.x)/pm,dy=(py-s.y)/pm,d=Math.max(.02,Math.hypot(dx,dy)/1000/(S.cell/100)/T(s).r),b=Math.atan2(dx,-dy)*180/Math.PI;
+   const base=S.tx+17-2-(C.pl1+10*C.n*Math.log10(d))-S.wall-Math.max(0,s.tilt-4)*1.2-obst(s.x,s.y,px,py,pm);
+   const nn=T(s).n;for(const a of secs(s)){const df=Math.abs(((b-a+540)%360)-180),rx=base-(nn===1?0:Math.min(12*(df/(195/nn))**2,25));if(rx>best)best=rx}}
+  const o=(j*img.width+i)*4;let c=[212,73,63,S.sites.length?95:0];
+  if(best>=sv+18)c=[46,160,92,125];else if(best>=sv+8)c=[235,196,30,125];else dead++;
+  img.data.set([c[0],c[1],c[2],c[3]],o)}
+ hg.putImageData(img,0,0);deadPct=S.sites.length?dead/n*100:0}
+/* desen */
+function sync(Rp){const R=Math.max(Rp,1);for(const s of S.sites){if(s.u===undefined){s.u=(s.x-ox-S.gx)/R;s.v=(s.y-oy-S.gy)/R}s.x=ox+S.gx+s.u*R;s.y=oy+S.gy+s.v*R}}
+function bg(){if(S.img){const iw=S.img.width,ih=S.img.height,k=Math.max(W/iw,H/ih)*S.is/100;ctx.drawImage(S.img,(W-iw*k)/2+S.ix,(H-ih*k)/2+S.iy,iw*k,ih*k)}else ctx.drawImage(terrain(S.terrain),0,0)}
+function tree(x,y){const r=Math.max(7,TR*ppm());ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle="rgba(46,125,50,.3)";ctx.fill();ctx.fillStyle="#2e7d32";ctx.beginPath();ctx.arc(x,y,Math.min(r,8),0,7);ctx.fill();ctx.fillStyle="#6d4c2f";ctx.fillRect(x-1.5,y+3,3,6)}
+function draw(){const{C,Rp}=geo();sync(Rp);ctx.clearRect(0,0,W,H);bg();
+ heat(C);if(S.view!=="clu"&&S.sites.length){ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.6;ctx.drawImage(hc,0,0,W,H);ctx.globalAlpha=1}
+ if(S.hex&&Rp>=5){ctx.lineWidth=1;for(const[q,r,x,y]of cells(Rp)){hexPath(x,y,Rp);if(S.N>1&&S.view==="clu"){ctx.fillStyle=`hsla(${GH[grp(q,r)]},45%,62%,.35)`;ctx.fill()}ctx.strokeStyle=S.view==="clu"?"rgba(20,35,30,.4)":"rgba(20,35,30,.28)";ctx.stroke();
+  if(S.N>1&&S.view!=="cov"&&Rp>16){ctx.fillStyle="rgba(20,35,30,.75)";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText(grp(q,r)+1,x,y+4)}}}
+ else if(S.hex){ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(10,10,330,26);ctx.fillStyle="#16231f";ctx.font="13px sans-serif";ctx.textAlign="left";ctx.fillText("Hexagoane prea mici: micșorează zona afișată.",18,28)}
+ for(const p of S.hills){ctx.beginPath();p.forEach((v,i)=>ctx[i?"lineTo":"moveTo"](v.x,v.y));ctx.closePath();ctx.fillStyle="rgba(140,100,55,.5)";ctx.fill();ctx.strokeStyle="#6b4a22";ctx.lineWidth=2;ctx.stroke()}
+ if(S.cur.length){ctx.beginPath();S.cur.forEach((v,i)=>ctx[i?"lineTo":"moveTo"](v.x,v.y));ctx.lineTo(S.mx,S.my);ctx.setLineDash([6,4]);ctx.strokeStyle="#6b4a22";ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+  S.cur.forEach((v,i)=>{ctx.beginPath();ctx.arc(v.x,v.y,i?4:7,0,7);ctx.fillStyle=i?"#6b4a22":"#c26a00";ctx.fill()})}
+ S.trees.forEach(k=>tree(k.x,k.y));
+ const Rr=Rp;
+ S.sites.forEach((s,i)=>{const sel=i===S.sel,rr=Rr*Math.max(.35,1-(s.tilt-4)*.05)*T(s).r;
+  secs(s).forEach(a=>{const t=(a-90)*Math.PI/180,w=Math.PI/T(s).n;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.arc(s.x,s.y,rr,t-w,t+w);ctx.closePath();ctx.fillStyle=sel?"rgba(194,106,0,.22)":"rgba(31,78,121,.06)";ctx.fill();ctx.strokeStyle=sel?"#c26a00":"#1f4e79";ctx.lineWidth=sel?1.8:.8;ctx.stroke()});
+  const gb=S.N>1&&S.view!=="cov"&&Rp>=5;ctx.beginPath();ctx.arc(s.x,s.y,gb?(sel?12:10):(sel?10:8),0,7);ctx.fillStyle=sel?"#c26a00":"#1f4e79";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2.5;ctx.stroke();if(gb){const[q,r]=qrOf(s.x,s.y,Rp);ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(grp(q,r)+1,s.x,s.y+4)}});
+ ui(C,Rp)}
+function ui(C,Rp){["tx","h","wall","cell"].forEach(k=>$("v_"+k).textContent=S[k]+(k==="cell"?"%":k==="h"?" m":" dB"));$("v_area").textContent=S.area+" km";$("v_is").textContent=S.is+"%";
+ const R=C.R*S.cell/100,need=Math.ceil(S.area*(S.area*H/W)/(2.598*(R/1000)**2)),cov=S.sites.length?(100-deadPct).toFixed(0)+"%":"–";
+ $("stats").innerHTML=`<span class="chip">Raza celulei: <b>${R>=1000?(R/1000).toFixed(2)+" km":Math.round(R)+" m"}</b></span><span class="chip">Antene: <b>${S.sites.length}</b> (necesare ~${need})</span><span class="chip ${S.sites.length&&deadPct>5?"bad":""}">Acoperire: <b>${cov}</b>${S.sites.length&&deadPct>5?" – există goluri":""}</span><span class="chip">MAPL: <b>${C.mapl.toFixed(0)} dB</b></span>`;
+ const sw=(c,t)=>`<span class="chip"><i style="display:inline-block;width:10px;height:10px;background:${c};margin-right:6px"></i>${t}</span>`;
+ $("leg").innerHTML=S.view==="clu"&&S.N>1?Array.from({length:S.N},(_,g)=>sw(`hsl(${GH[g]},45%,62%)`,"Grupa "+(g+1))).join(""):S.view==="clu"?"":sw("#2ea05c","Semnal bun")+sw("#ebc41e","Semnal slab")+sw("#d4493f","Zonă moartă");
+ const s=S.sites[S.sel];$("selp").classList.toggle("show",!!s);if(s){$("stype").value=s.type||"sec3";$("az").disabled=T(s).n===1;$("az").value=s.az;$("tilt").value=s.tilt;$("v_az").textContent=s.az+"°";$("v_tilt").textContent=s.tilt+"°"}
+ $("hint").textContent=HINTS[S.tool]+(S.tool==="hill"&&S.cur.length>2?" (Enter = închide)":"")}
+/* interacțiune */
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+const near=(a,x,y,d=14)=>a.findIndex(s=>Math.hypot(s.x-x,s.y-y)<d);
+function closeHill(){if(S.cur.length>2)S.hills.push(S.cur);S.cur=[];draw()}
+let drag=null;
+cv.onpointerdown=e=>{const[x,y]=pt(e),t=S.tool,{Rp}=geo();
+ if(t==="pan"||t==="bgpan"){drag=t;S.px=x;S.py=y;cv.setPointerCapture(e.pointerId)}
+ else if(t==="select"){const i=near(S.sites,x,y);S.sel=i<0?null:i;drag=i<0?null:i;if(drag!==null)cv.setPointerCapture(e.pointerId)}
+ else if(t==="antenna"){const[a,b]=S.snap?snapPt(x,y,Rp):[x,y];S.sites.push({x:a,y:b,az:0,tilt:4,type:S.type});S.sel=S.sites.length-1}
+ else if(t==="tree")S.trees.push({x,y});
+ else if(t==="hill"){if(S.cur.length>2&&Math.hypot(S.cur[0].x-x,S.cur[0].y-y)<12)return closeHill();S.cur.push({x,y})}
+ else if(t==="erase"){let i=near(S.sites,x,y);if(i>=0){S.sites.splice(i,1);S.sel=null}else{i=near(S.trees,x,y,Math.max(10,TR*ppm()));if(i>=0)S.trees.splice(i,1);else{i=S.hills.findIndex(p=>inPoly(x,y,p));if(i>=0)S.hills.splice(i,1)}}}
+ draw()};
+cv.onpointermove=e=>{const[x,y]=pt(e);S.mx=x;S.my=y;if(drag==="pan"){S.gx+=x-S.px;S.gy+=y-S.py;S.px=x;S.py=y;draw()}else if(drag==="bgpan"){S.ix+=x-S.px;S.iy+=y-S.py;S.px=x;S.py=y;draw()}else if(drag!==null){const s=S.sites[drag];s.x=x;s.y=y;delete s.u;draw()}else if(S.cur.length)draw()};
+cv.onpointerup=()=>{if(drag!==null&&drag!=="pan"&&drag!=="bgpan"&&S.snap){const s=S.sites[drag];[s.x,s.y]=snapPt(s.x,s.y,geo().Rp);delete s.u;draw()}drag=null};
+addEventListener("keydown",e=>{if(e.key==="Enter"&&S.tool==="hill")closeHill();if(e.key==="Escape"){S.cur=[];draw()}
+ if((e.key==="Delete"||e.key==="Backspace")&&S.sel!==null&&!/INPUT|SELECT/.test(document.activeElement.tagName)){S.sites.splice(S.sel,1);S.sel=null;draw()}});
+/* controale */
+$("tools").innerHTML=TOOLS.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join("")+`<button id="auto" class="pri">Plasare automată</button><button id="clear">Golește harta</button>`;
+function mark(){document.querySelectorAll("#views button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view));document.querySelectorAll("#tools [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tool));document.querySelectorAll("#terr button").forEach(b=>b.classList.toggle("on",b.dataset.k===S.terrain))}
+$("tools").onclick=e=>{const t=e.target.dataset.t;if(t){if(S.tool==="hill"&&t!=="hill")S.cur=[];S.tool=t;mark();draw()}};
+$("auto").onclick=()=>{const{Rp}=geo();if(Rp<8){alert("Hexagoanele sunt prea mici. Micșorează zona afișată.");return}
+ for(const[,,x,y]of cells(Rp).filter(c=>c[2]>Rp*.4&&c[2]<W-Rp*.4&&c[3]>Rp*.4&&c[3]<H-Rp*.4).slice(0,60))if(!S.sites.some(s=>Math.hypot(s.x-x,s.y-y)<Rp*.5))S.sites.push({x,y,az:0,tilt:4,type:S.type});draw()};
+$("clear").onclick=()=>{S.sites=[];S.trees=[];S.hills=[];S.cur=[];S.sel=null;draw()};
+$("terr").innerHTML=Object.keys(TN).map(k=>`<button data-k="${k}">${TN[k]}</button>`).join("");
+$("terr").onclick=e=>{if(e.target.dataset.k){S.terrain=e.target.dataset.k;mark();draw()}};
+function bands(){$("band").innerHTML=BANDS[S.tech].map(b=>`<option value="${b}">${b>=1e4?b/1000+" GHz mmWave":b>=3000?b/1000+" GHz":b+" MHz"}</option>`).join("");if(!BANDS[S.tech].includes(S.band))S.band=BANDS[S.tech][1];$("band").value=S.band}
+$("tech").onchange=e=>{S.tech=e.target.value;bands();draw()};$("band").onchange=e=>{S.band=+e.target.value;draw()};
+["tx","h","wall","cell","area"].forEach(k=>{$(k).value=S[k];$(k).oninput=e=>{const v=+e.target.value;if(k==="area"){const f=S.area/v,m=p=>{p.x=ox+(p.x-ox)*f;p.y=oy+(p.y-oy)*f};S.trees.forEach(m);S.hills.forEach(h=>h.forEach(m));S.cur.forEach(m);S.gx*=f;S.gy*=f}S[k]=v;draw()}});
+$("N").value=S.N;$("N").onchange=e=>{S.N=+e.target.value;draw()};
+["hex","snap"].forEach(k=>{$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;draw()}});
+$("az").oninput=e=>{S.sites[S.sel].az=+e.target.value;draw()};$("tilt").oninput=e=>{S.sites[S.sel].tilt=+e.target.value;draw()};
+$("del").onclick=()=>{S.sites.splice(S.sel,1);S.sel=null;draw()};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{S.img=im;draw()};im.src=r.result};r.readAsDataURL(f)};
+$("rmimg").onclick=()=>{S.img=null;S.is=100;S.ix=S.iy=0;$("is").value=100;$("file").value="";draw()};
+$("atype").innerHTML=$("stype").innerHTML=Object.keys(TYPES).map(k=>`<option value="${k}">${TYPES[k].l}</option>`).join("");
+$("atype").value=S.type;$("atype").onchange=e=>{S.type=e.target.value};$("stype").onchange=e=>{S.sites[S.sel].type=e.target.value;draw()};
+$("is").value=S.is;$("is").oninput=e=>{const v=+e.target.value,f=v/S.is;S.ix*=f;S.iy*=f;S.is=v;draw()};
+$("views").onclick=e=>{if(e.target.dataset.v){S.view=e.target.dataset.v;mark();draw()}};
+$("tech").value=S.tech;bands();mark();draw();
+</script></body></html>
